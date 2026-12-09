@@ -131,6 +131,7 @@
     ];
 
     let dataLoaded = false;
+    let fallbackTriggered = false;
 
     function formatPrice(num) {
       const value = Number(num) || 0;
@@ -252,19 +253,18 @@
       const totalCost = area > 0 ? `${formatPrice(area * waste.factor * pricePerSqm)} د.ل` : 'يُحسب عند التأكيد';
       const wasteSummary = waste.enabled ? `نعم (${waste.percent}%)` : 'لا (بدون هدر)';
 
-      const message = [
-        `مرحباً *M.A. Marble* 👋`,
-        `أرغب في طلب الصنف التالي:`,
+      const lines = [
+        'مرحباً *M.A. Marble* 👋',
+        'أرغب في طلب الصنف التالي:',
         `• *الصنف:* ${name}`,
         `• *سعر المتر:* ${formatPrice(pricePerSqm)} د.ل / م²`,
         `• *المساحة المطلوبة:* ${area > 0 ? area + ' م²' : 'غير محددة'}`,
         `• *نسبة الهدر:* ${wasteSummary}`,
         `• *الكمية النهائية:* ${finalMeters}${area > 0 ? ' م²' : ''}`,
         `• *الإجمالي التقديري:* ${totalCost}`
-      ].join('
-');
+      ];
 
-      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
@@ -290,7 +290,7 @@
 
         card.innerHTML = `
           <div>
-            <div class="relative h-52 bg-[#070b14] overflow-hidden cursor-pointer group" onclick="openLightbox('${name.replace(/'/g, "\'")}', '${imageUrl.replace(/'/g, "\'")}')">
+            <div class="relative h-52 bg-[#070b14] overflow-hidden cursor-pointer group" onclick="openLightbox('${name.replace(/'/g, "\\'")}', '${imageUrl.replace(/'/g, "\\'")}')">
               <img src="${imageUrl}" alt="${name}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x400/0e1524/f59e0b?text=M.A.+Marble'" />
               <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition flex items-end justify-between p-3">
                 <span class="inline-flex items-center gap-1.5 text-xs bg-[#090d16]/95 text-amber-400 border border-amber-500/35 px-2.5 py-1 rounded-full font-bold tracking-wider">
@@ -370,7 +370,7 @@
 
           <div class="px-5 pb-5">
             <button
-              onclick="sendWhatsAppOrder('${name.replace(/'/g, "\'")}', ${price}, ${idx})"
+              onclick="sendWhatsAppOrder('${name.replace(/'/g, "\\'")}', ${price}, ${idx})"
               class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer"
             >
               <span>طلب عبر واتساب — M.A. Marble</span>
@@ -424,44 +424,6 @@
       showNotice(reasonMessage || 'يتم عرض قائمة تجريبية مؤقتة لحين ربط جدول Google Sheets ومشاركته للعرض العام.');
       renderProductsList(FALLBACK_PRODUCTS);
     }
-
-    window.google = window.google || {};
-    window.google.visualization = window.google.visualization || {};
-    window.google.visualization.Query = {
-      setResponse: function (response) {
-        try {
-          if (!response || response.status === 'error') {
-            throw new Error(response?.errors?.[0]?.detailed_message || 'تعذر قراءة بيانات الجدول');
-          }
-          const cols = response.table?.cols || [];
-          const rawRows = response.table?.rows || [];
-          const { nameIdx, priceIdx, imgIdx } = detectColumnMapping(cols, rawRows);
-
-          const firstNameCell = (rawRows[0]?.c?.[nameIdx]?.v || '').toString().trim().toLowerCase();
-          const dataRows = (firstNameCell === 'الصنف' || firstNameCell === 'الاسم' || firstNameCell === 'name')
-            ? rawRows.slice(1)
-            : rawRows;
-
-          const parsed = dataRows
-            .map(row => ({
-              name: (row.c?.[nameIdx]?.v || '').toString().trim(),
-              price: parsePriceValue(row.c?.[priceIdx]?.v),
-              imageUrl: (row.c?.[imgIdx]?.v || '').toString().trim()
-            }))
-            .filter(item => item.name);
-
-          if (parsed.length === 0) {
-            throw new Error('الجدول فارغ أو تنسيق الأعمدة غير مطابق');
-          }
-
-          renderProductsList(parsed);
-        } catch (err) {
-          useFallback('تعذر قراءة بيانات جدول Google Sheets (تأكد من أن المشاركة مضبوطة على "أي شخص لديه الرابط" ومن اسم الورقة). تم عرض القائمة التجريبية تلقائياً.');
-        }
-      }
-    };
-
-    let fallbackTriggered = false;
 
     function triggerImmediateFallback(msg) {
       if (fallbackTriggered || dataLoaded) return;
