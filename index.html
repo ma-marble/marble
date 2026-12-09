@@ -461,26 +461,80 @@
       }
     };
 
+    let fallbackTriggered = false;
+
+    function triggerImmediateFallback(msg) {
+      if (fallbackTriggered || dataLoaded) return;
+      fallbackTriggered = true;
+      useFallback(msg);
+    }
+
     function loadSheetData() {
-      const callbackName = 'google.visualization.Query.setResponse';
+      const callbackName = 'maMarbleSheetCallback';
+
+      window[callbackName] = function (response) {
+        try {
+          if (fallbackTriggered || dataLoaded) return;
+          if (!response || response.status === 'error') {
+            throw new Error(response?.errors?.[0]?.detailed_message || 'تعذر قراءة بيانات الجدول');
+          }
+          const cols = response.table?.cols || [];
+          const rawRows = response.table?.rows || [];
+          const { nameIdx, priceIdx, imgIdx } = detectColumnMapping(cols, rawRows);
+
+          const firstNameCell = (rawRows[0]?.c?.[nameIdx]?.v || '').toString().trim().toLowerCase();
+          const dataRows = (firstNameCell === 'الصنف' || firstNameCell === 'الاسم' || firstNameCell === 'name')
+            ? rawRows.slice(1)
+            : rawRows;
+
+          const parsed = dataRows
+            .map(row => ({
+              name: (row.c?.[nameIdx]?.v || '').toString().trim(),
+              price: parsePriceValue(row.c?.[priceIdx]?.v),
+              imageUrl: (row.c?.[imgIdx]?.v || '').toString().trim()
+            }))
+            .filter(item => item.name);
+
+          if (parsed.length === 0) {
+            throw new Error('الجدول فارغ أو تنسيق الأعمدة غير مطابق');
+          }
+
+          renderProductsList(parsed);
+        } catch (err) {
+          triggerImmediateFallback('تعذر قراءة بيانات جدول Google Sheets (تأكد من أن المشاركة مضبوطة على "أي شخص لديه الرابط" ومن اسم الورقة). تم عرض القائمة التجريبية تلقائياً.');
+        }
+      };
+
       const sheetParam = SHEET_NAME ? `&sheet=${encodeURIComponent(SHEET_NAME)}` : '';
       const queryUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?${sheetParam.slice(1)}&tqx=responseHandler:${encodeURIComponent(callbackName)}`.replace('?&', '?');
 
       const timeoutId = setTimeout(() => {
-        useFallback('لم يستجب جدول Google Sheets خلال المهلة المحددة (تأكد من مشاركة الجدول للعرض العام). تم تشغيل القائمة التجريبية تلقائياً.');
-      }, 3500);
+        triggerImmediateFallback('لم يستجب جدول Google Sheets خلال المهلة المحددة (تأكد من مشاركة الجدول للعرض العام). تم عرض القائمة التجريبية تلقائياً.');
+      }, 2200);
 
       const script = document.createElement('script');
       script.src = queryUrl;
-      script.onload = () => clearTimeout(timeoutId);
+      script.async = true;
+      script.onload = () => {
+        setTimeout(() => {
+          if (!dataLoaded) {
+            clearTimeout(timeoutId);
+            triggerImmediateFallback('تعذر قراءة البيانات من جدول Google Sheets. تم عرض القائمة التجريبية تلقائياً.');
+          }
+        }, 400);
+      };
       script.onerror = function () {
         clearTimeout(timeoutId);
-        useFallback('تعذر الوصول إلى جدول Google Sheets حالياً. تم تشغيل القائمة التجريبية تلقائياً.');
+        triggerImmediateFallback('تعذر الوصول إلى جدول Google Sheets حالياً. تم تشغيل القائمة التجريبية تلقائياً.');
       };
       document.body.appendChild(script);
     }
 
-    document.addEventListener('DOMContentLoaded', loadSheetData);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadSheetData);
+    } else {
+      loadSheetData();
+    }
   </script>
 </body>
 </html>
