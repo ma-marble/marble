@@ -152,15 +152,23 @@
 
       const driveFileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
       if (driveFileMatch && driveFileMatch[1]) {
-        return `https://lh3.googleusercontent.com/d/${driveFileMatch[1]}`;
+        return 'https://lh3.googleusercontent.com/d/' + driveFileMatch[1];
       }
 
       const driveOpenMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (trimmed.includes('drive.google.com') && driveOpenMatch && driveOpenMatch[1]) {
-        return `https://lh3.googleusercontent.com/d/${driveOpenMatch[1]}`;
+        return 'https://lh3.googleusercontent.com/d/' + driveOpenMatch[1];
       }
 
       return trimmed;
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
     function showNotice(msg) {
@@ -170,7 +178,7 @@
     }
 
     function openLightbox(title, imgUrl) {
-      document.getElementById('lightboxTitle').textContent = `${title} — M.A. Marble`;
+      document.getElementById('lightboxTitle').textContent = title + ' — M.A. Marble';
       document.getElementById('lightboxImg').src = normalizeImageUrl(imgUrl);
       document.getElementById('lightboxImg').alt = title;
       const lb = document.getElementById('lightbox');
@@ -185,15 +193,15 @@
     }
 
     function getWasteInfo(index) {
-      const toggleEl = document.getElementById(`waste-toggle-${index}`);
-      const customInputEl = document.getElementById(`waste-percent-${index}`);
+      const toggleEl = document.getElementById('waste-toggle-' + index);
+      const customInputEl = document.getElementById('waste-percent-' + index);
       const isEnabled = toggleEl ? toggleEl.checked : false;
 
       if (!isEnabled) {
         return { enabled: false, percent: 0, factor: 1 };
       }
 
-      const rawPercent = parseFloat(customInputEl?.value);
+      const rawPercent = parseFloat(customInputEl ? customInputEl.value : 0);
       const validPercent = !isNaN(rawPercent) && rawPercent >= 0 ? rawPercent : 0;
       return {
         enabled: validPercent > 0,
@@ -203,9 +211,9 @@
     }
 
     function toggleWasteInput(index, pricePerSqm) {
-      const toggleEl = document.getElementById(`waste-toggle-${index}`);
-      const wrapperEl = document.getElementById(`waste-input-wrap-${index}`);
-      const customInputEl = document.getElementById(`waste-percent-${index}`);
+      const toggleEl = document.getElementById('waste-toggle-' + index);
+      const wrapperEl = document.getElementById('waste-input-wrap-' + index);
+      const customInputEl = document.getElementById('waste-percent-' + index);
 
       if (toggleEl.checked) {
         wrapperEl.classList.remove('hidden');
@@ -220,9 +228,9 @@
     }
 
     function updateCalc(index, pricePerSqm) {
-      const areaInput = document.getElementById(`area-${index}`);
-      const totalMetersEl = document.getElementById(`meters-${index}`);
-      const totalPriceEl = document.getElementById(`total-${index}`);
+      const areaInput = document.getElementById('area-' + index);
+      const totalMetersEl = document.getElementById('meters-' + index);
+      const totalPriceEl = document.getElementById('total-' + index);
 
       const area = parseFloat(areaInput.value);
       const waste = getWasteInfo(index);
@@ -237,34 +245,34 @@
       const estimatedTotal = finalMeters * pricePerSqm;
 
       const labelSuffix = waste.enabled
-        ? ` (شامل ${waste.percent}% هدر)`
+        ? ' (شامل ' + waste.percent + '% هدر)'
         : ' (صافي بدون هدر)';
 
-      totalMetersEl.textContent = `${finalMeters.toFixed(2)} م²${labelSuffix}`;
-      totalPriceEl.textContent = `${formatPrice(estimatedTotal)} د.ل`;
+      totalMetersEl.textContent = finalMeters.toFixed(2) + ' م²' + labelSuffix;
+      totalPriceEl.textContent = formatPrice(estimatedTotal) + ' د.ل';
     }
 
     function sendWhatsAppOrder(name, pricePerSqm, index) {
-      const areaInput = document.getElementById(`area-${index}`);
+      const areaInput = document.getElementById('area-' + index);
       const area = parseFloat(areaInput.value) || 0;
       const waste = getWasteInfo(index);
 
       const finalMeters = area > 0 ? (area * waste.factor).toFixed(2) : 'غير محدد';
-      const totalCost = area > 0 ? `${formatPrice(area * waste.factor * pricePerSqm)} د.ل` : 'يُحسب عند التأكيد';
-      const wasteSummary = waste.enabled ? `نعم (${waste.percent}%)` : 'لا (بدون هدر)';
+      const totalCost = area > 0 ? formatPrice(area * waste.factor * pricePerSqm) + ' د.ل' : 'يُحسب عند التأكيد';
+      const wasteSummary = waste.enabled ? 'نعم (' + waste.percent + '%)' : 'لا (بدون هدر)';
 
       const lines = [
         'مرحباً *M.A. Marble* 👋',
         'أرغب في طلب الصنف التالي:',
-        `• *الصنف:* ${name}`,
-        `• *سعر المتر:* ${formatPrice(pricePerSqm)} د.ل / م²`,
-        `• *المساحة المطلوبة:* ${area > 0 ? area + ' م²' : 'غير محددة'}`,
-        `• *نسبة الهدر:* ${wasteSummary}`,
-        `• *الكمية النهائية:* ${finalMeters}${area > 0 ? ' م²' : ''}`,
-        `• *الإجمالي التقديري:* ${totalCost}`
+        '• *الصنف:* ' + name,
+        '• *سعر المتر:* ' + formatPrice(pricePerSqm) + ' د.ل / م²',
+        '• *المساحة المطلوبة:* ' + (area > 0 ? area + ' م²' : 'غير محددة'),
+        '• *نسبة الهدر:* ' + wasteSummary,
+        '• *الكمية النهائية:* ' + finalMeters + (area > 0 ? ' م²' : ''),
+        '• *الإجمالي التقديري:* ' + totalCost
       ];
 
-      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+      const url = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
@@ -278,105 +286,79 @@
       }
 
       grid.innerHTML = '';
-      items.forEach((item, idx) => {
+      items.forEach(function (item, idx) {
         const name = (item.name || '').toString().trim();
         const price = parsePriceValue(item.price);
         const imageUrl = normalizeImageUrl(item.imageUrl);
 
         if (!name) return;
 
+        const safeJsName = escapeJs(name);
+        const safeJsImg = escapeJs(imageUrl);
+        const safeAttrName = escapeAttr(name);
+        const safeAttrImg = escapeAttr(imageUrl);
+
         const card = document.createElement('div');
         card.className = 'bg-[#0e1524] border border-slate-800 hover:border-amber-500/45 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 shadow-lg';
 
-        card.innerHTML = `
-          <div>
-            <div class="relative h-52 bg-[#070b14] overflow-hidden cursor-pointer group" onclick="openLightbox('${name.replace(/'/g, "\\'")}', '${imageUrl.replace(/'/g, "\\'")}')">
-              <img src="${imageUrl}" alt="${name}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x400/0e1524/f59e0b?text=M.A.+Marble'" />
-              <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition flex items-end justify-between p-3">
-                <span class="inline-flex items-center gap-1.5 text-xs bg-[#090d16]/95 text-amber-400 border border-amber-500/35 px-2.5 py-1 rounded-full font-bold tracking-wider">
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                  <span>ختم M.A.</span>
-                </span>
-                <span class="text-xs bg-[#090d16]/90 text-white px-2.5 py-1 rounded-lg">
-                  🔍 تكبير الصورة
-                </span>
-              </div>
-            </div>
+        card.innerHTML =
+          '<div>' +
+            '<div class="relative h-52 bg-[#070b14] overflow-hidden cursor-pointer group" onclick="openLightbox(\'' + safeJsName + '\', \'' + safeJsImg + '\')">' +
+              '<img src="' + safeAttrImg + '" alt="' + safeAttrName + '" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src=\'https://placehold.co/600x400/0e1524/f59e0b?text=M.A.+Marble\'" />' +
+              '<div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition flex items-end justify-between p-3">' +
+                '<span class="inline-flex items-center gap-1.5 text-xs bg-[#090d16]/95 text-amber-400 border border-amber-500/35 px-2.5 py-1 rounded-full font-bold tracking-wider">' +
+                  '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' +
+                  '<span>ختم M.A.</span>' +
+                '</span>' +
+                '<span class="text-xs bg-[#090d16]/90 text-white px-2.5 py-1 rounded-lg">🔍 تكبير الصورة</span>' +
+              '</div>' +
+            '</div>' +
 
-            <div class="p-5">
-              <div class="flex items-start justify-between gap-2 mb-4">
-                <h2 class="text-lg font-extrabold text-white">${name}</h2>
-                <div class="text-left shrink-0">
-                  <div class="text-amber-400 font-extrabold text-lg">${formatPrice(price)} د.ل</div>
-                  <div class="text-[11px] text-slate-400">للمتر المربع</div>
-                </div>
-              </div>
+            '<div class="p-5">' +
+              '<div class="flex items-start justify-between gap-2 mb-4">' +
+                '<h2 class="text-lg font-extrabold text-white">' + safeAttrName + '</h2>' +
+                '<div class="text-left shrink-0">' +
+                  '<div class="text-amber-400 font-extrabold text-lg">' + formatPrice(price) + ' د.ل</div>' +
+                  '<div class="text-[11px] text-slate-400">للمتر المربع</div>' +
+                '</div>' +
+              '</div>' +
 
-              <div class="bg-[#090d16]/85 border border-slate-800 rounded-xl p-3.5 space-y-3">
-                <div>
-                  <label for="area-${idx}" class="block text-xs text-slate-300 mb-1.5 font-semibold">
-                    أدخل المساحة المطلوبة (م²):
-                  </label>
-                  <input
-                    id="area-${idx}"
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    placeholder="مثال: 25"
-                    oninput="updateCalc(${idx}, ${price})"
-                    class="w-full bg-[#0e1524] border border-slate-700 focus:border-amber-400 focus:outline-none rounded-lg px-3 py-2 text-sm text-white"
-                  />
-                </div>
+              '<div class="bg-[#090d16]/85 border border-slate-800 rounded-xl p-3.5 space-y-3">' +
+                '<div>' +
+                  '<label for="area-' + idx + '" class="block text-xs text-slate-300 mb-1.5 font-semibold">أدخل المساحة المطلوبة (م²):</label>' +
+                  '<input id="area-' + idx + '" type="number" min="0" step="0.1" placeholder="مثال: 25" oninput="updateCalc(' + idx + ', ' + price + ')" class="w-full bg-[#0e1524] border border-slate-700 focus:border-amber-400 focus:outline-none rounded-lg px-3 py-2 text-sm text-white" />' +
+                '</div>' +
 
-                <!-- خيار الهدر المفتوح للزبون -->
-                <div class="border-t border-slate-800 pt-2.5 space-y-2">
-                  <label class="flex items-center justify-between cursor-pointer select-none">
-                    <span class="text-xs text-slate-300 font-semibold">إضافة نسبة هدر للكمية؟</span>
-                    <input
-                      id="waste-toggle-${idx}"
-                      type="checkbox"
-                      onchange="toggleWasteInput(${idx}, ${price})"
-                      class="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-                    />
-                  </label>
+                '<div class="border-t border-slate-800 pt-2.5 space-y-2">' +
+                  '<label class="flex items-center justify-between cursor-pointer select-none">' +
+                    '<span class="text-xs text-slate-300 font-semibold">إضافة نسبة هدر للكمية؟</span>' +
+                    '<input id="waste-toggle-' + idx + '" type="checkbox" onchange="toggleWasteInput(' + idx + ', ' + price + ')" class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />' +
+                  '</label>' +
 
-                  <div id="waste-input-wrap-${idx}" class="hidden flex items-center justify-between gap-2 bg-[#0e1524] border border-slate-800 rounded-lg px-2.5 py-1.5">
-                    <span class="text-xs text-slate-400">نسبة الهدر (%):</span>
-                    <input
-                      id="waste-percent-${idx}"
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="1"
-                      value="10"
-                      oninput="updateCalc(${idx}, ${price})"
-                      class="w-20 bg-[#090d16] border border-slate-700 focus:border-amber-400 focus:outline-none rounded px-2 py-1 text-xs text-amber-400 font-bold text-center"
-                    />
-                  </div>
-                </div>
+                  '<div id="waste-input-wrap-' + idx + '" class="hidden flex items-center justify-between gap-2 bg-[#0e1524] border border-slate-800 rounded-lg px-2.5 py-1.5">' +
+                    '<span class="text-xs text-slate-400">نسبة الهدر (%):</span>' +
+                    '<input id="waste-percent-' + idx + '" type="number" min="0" max="100" step="1" value="10" oninput="updateCalc(' + idx + ', ' + price + ')" class="w-20 bg-[#090d16] border border-slate-700 focus:border-amber-400 focus:outline-none rounded px-2 py-1 text-xs text-amber-400 font-bold text-center" />' +
+                  '</div>' +
+                '</div>' +
 
-                <div class="flex items-center justify-between text-xs border-t border-slate-800 pt-2.5 gap-2">
-                  <span class="text-slate-400 shrink-0">الكمية المحسوبة:</span>
-                  <span id="meters-${idx}" class="font-bold text-slate-200 text-left">0 م²</span>
-                </div>
+                '<div class="flex items-center justify-between text-xs border-t border-slate-800 pt-2.5 gap-2">' +
+                  '<span class="text-slate-400 shrink-0">الكمية المحسوبة:</span>' +
+                  '<span id="meters-' + idx + '" class="font-bold text-slate-200 text-left">0 م²</span>' +
+                '</div>' +
 
-                <div class="flex items-center justify-between text-sm border-t border-slate-800 pt-2.5">
-                  <span class="text-slate-300 font-semibold">الإجمالي التقديري:</span>
-                  <span id="total-${idx}" class="font-extrabold text-amber-400 text-base">0 د.ل</span>
-                </div>
-              </div>
-            </div>
-          </div>
+                '<div class="flex items-center justify-between text-sm border-t border-slate-800 pt-2.5">' +
+                  '<span class="text-slate-300 font-semibold">الإجمالي التقديري:</span>' +
+                  '<span id="total-' + idx + '" class="font-extrabold text-amber-400 text-base">0 د.ل</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
 
-          <div class="px-5 pb-5">
-            <button
-              onclick="sendWhatsAppOrder('${name.replace(/'/g, "\\'")}', ${price}, ${idx})"
-              class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer"
-            >
-              <span>طلب عبر واتساب — M.A. Marble</span>
-            </button>
-          </div>
-        `;
+          '<div class="px-5 pb-5">' +
+            '<button onclick="sendWhatsAppOrder(\'' + safeJsName + '\', ' + price + ', ' + idx + ')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer">' +
+              '<span>طلب عبر واتساب — M.A. Marble</span>' +
+            '</button>' +
+          '</div>';
 
         grid.appendChild(card);
       });
@@ -387,29 +369,40 @@
     }
 
     function detectColumnMapping(cols, rows) {
-      const headers = (cols || []).map(c => (c?.label || '').toString().trim().toLowerCase());
-      const firstRowTexts = (rows?.[0]?.c || []).map(cell => (cell?.v ?? '').toString().trim().toLowerCase());
-      const headerCandidates = headers.some(h => h) ? headers : firstRowTexts;
+      const headers = (cols || []).map(function (c) {
+        return (c && c.label ? c.label : '').toString().trim().toLowerCase();
+      });
+      const firstRowCells = (rows && rows[0] && rows[0].c) ? rows[0].c : [];
+      const firstRowTexts = firstRowCells.map(function (cell) {
+        return (cell && cell.v !== undefined && cell.v !== null ? cell.v : '').toString().trim().toLowerCase();
+      });
+      const headerCandidates = headers.some(function (h) { return Boolean(h); }) ? headers : firstRowTexts;
 
       let nameIdx = -1;
       let priceIdx = -1;
       let imgIdx = -1;
 
-      headerCandidates.forEach((h, i) => {
+      headerCandidates.forEach(function (h, i) {
         if (nameIdx === -1 && /(صنف|اسم|item|name|product|title)/i.test(h)) nameIdx = i;
         if (priceIdx === -1 && /(سعر|price|cost|متر|د\.ل)/i.test(h)) priceIdx = i;
         if (imgIdx === -1 && /(صورة|صور|image|img|photo|رابط|url)/i.test(h)) imgIdx = i;
       });
 
-      const sampleRow = (rows?.[0]?.c || []).map(cell => cell?.v);
+      const sampleRow = firstRowCells.map(function (cell) { return cell ? cell.v : ''; });
       if (imgIdx === -1) {
-        imgIdx = sampleRow.findIndex(v => typeof v === 'string' && (/^https?:\/\//i.test(v.trim()) || v.includes('drive.google.com')));
+        imgIdx = sampleRow.findIndex(function (v) {
+          return typeof v === 'string' && (/^https?:\/\//i.test(v.trim()) || v.includes('drive.google.com'));
+        });
       }
       if (priceIdx === -1) {
-        priceIdx = sampleRow.findIndex((v, i) => i !== imgIdx && parsePriceValue(v) > 0);
+        priceIdx = sampleRow.findIndex(function (v, i) {
+          return i !== imgIdx && parsePriceValue(v) > 0;
+        });
       }
       if (nameIdx === -1) {
-        nameIdx = sampleRow.findIndex((_, i) => i !== priceIdx && i !== imgIdx);
+        nameIdx = sampleRow.findIndex(function (_, i) {
+          return i !== priceIdx && i !== imgIdx;
+        });
       }
 
       return {
@@ -438,24 +431,34 @@
         try {
           if (fallbackTriggered || dataLoaded) return;
           if (!response || response.status === 'error') {
-            throw new Error(response?.errors?.[0]?.detailed_message || 'تعذر قراءة بيانات الجدول');
+            throw new Error((response && response.errors && response.errors[0] && response.errors[0].detailed_message) || 'تعذر قراءة بيانات الجدول');
           }
-          const cols = response.table?.cols || [];
-          const rawRows = response.table?.rows || [];
-          const { nameIdx, priceIdx, imgIdx } = detectColumnMapping(cols, rawRows);
+          const cols = (response.table && response.table.cols) || [];
+          const rawRows = (response.table && response.table.rows) || [];
+          const mapping = detectColumnMapping(cols, rawRows);
+          const nameIdx = mapping.nameIdx;
+          const priceIdx = mapping.priceIdx;
+          const imgIdx = mapping.imgIdx;
 
-          const firstNameCell = (rawRows[0]?.c?.[nameIdx]?.v || '').toString().trim().toLowerCase();
+          const firstCellObj = rawRows[0] && rawRows[0].c ? rawRows[0].c[nameIdx] : null;
+          const firstNameCell = (firstCellObj && firstCellObj.v ? firstCellObj.v : '').toString().trim().toLowerCase();
           const dataRows = (firstNameCell === 'الصنف' || firstNameCell === 'الاسم' || firstNameCell === 'name')
             ? rawRows.slice(1)
             : rawRows;
 
           const parsed = dataRows
-            .map(row => ({
-              name: (row.c?.[nameIdx]?.v || '').toString().trim(),
-              price: parsePriceValue(row.c?.[priceIdx]?.v),
-              imageUrl: (row.c?.[imgIdx]?.v || '').toString().trim()
-            }))
-            .filter(item => item.name);
+            .map(function (row) {
+              const cells = row && row.c ? row.c : [];
+              const nameVal = cells[nameIdx] && cells[nameIdx].v !== undefined && cells[nameIdx].v !== null ? cells[nameIdx].v : '';
+              const priceVal = cells[priceIdx] && cells[priceIdx].v !== undefined && cells[priceIdx].v !== null ? cells[priceIdx].v : 0;
+              const imgVal = cells[imgIdx] && cells[imgIdx].v !== undefined && cells[imgIdx].v !== null ? cells[imgIdx].v : '';
+              return {
+                name: nameVal.toString().trim(),
+                price: parsePriceValue(priceVal),
+                imageUrl: imgVal.toString().trim()
+              };
+            })
+            .filter(function (item) { return Boolean(item.name); });
 
           if (parsed.length === 0) {
             throw new Error('الجدول فارغ أو تنسيق الأعمدة غير مطابق');
@@ -467,18 +470,18 @@
         }
       };
 
-      const sheetParam = SHEET_NAME ? `&sheet=${encodeURIComponent(SHEET_NAME)}` : '';
-      const queryUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?${sheetParam.slice(1)}&tqx=responseHandler:${encodeURIComponent(callbackName)}`.replace('?&', '?');
+      const sheetParam = SHEET_NAME ? '&sheet=' + encodeURIComponent(SHEET_NAME) : '';
+      const queryUrl = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(SHEET_ID) + '/gviz/tq?' + (sheetParam ? sheetParam.slice(1) + '&' : '') + 'tqx=responseHandler:' + encodeURIComponent(callbackName);
 
-      const timeoutId = setTimeout(() => {
+      const timeoutId = setTimeout(function () {
         triggerImmediateFallback('لم يستجب جدول Google Sheets خلال المهلة المحددة (تأكد من مشاركة الجدول للعرض العام). تم عرض القائمة التجريبية تلقائياً.');
       }, 2200);
 
       const script = document.createElement('script');
       script.src = queryUrl;
       script.async = true;
-      script.onload = () => {
-        setTimeout(() => {
+      script.onload = function () {
+        setTimeout(function () {
           if (!dataLoaded) {
             clearTimeout(timeoutId);
             triggerImmediateFallback('تعذر قراءة البيانات من جدول Google Sheets. تم عرض القائمة التجريبية تلقائياً.');
